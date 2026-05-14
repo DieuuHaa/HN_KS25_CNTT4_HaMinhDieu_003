@@ -94,7 +94,7 @@ values (1, 1, 'Check-in', 'Guest checked in', '2023/10/1 8:00'),
 -- update  
 update Guests 
 set loyalty_points = loyalty_points + 200 
-where email = '%@gmail.com';
+where email like '%@gmail.com';
 
 -- delete 
 delete from Room_Log 
@@ -140,18 +140,21 @@ select
     sum(b.total_charge)
 from Guests g 
 join Bookings b on b.guest_id = g.guest_id
+where b.booking_status = 'Completed'
 group by g.guest_id, g.full_name
 having sum(b.total_charge) > 20000000;
 
 -- 3
-select 
-	r.room_id, 
-    r.room_name, 
-    r.room_type, 
-    max(r.price_per_night)
+select r.*
 from Rooms r
 join Bookings b on b.room_id = r.room_id
-group by r.room_id, r.room_name, r.room_type;
+where b.booking_status = 'Completed'
+and r.price_per_night = (
+    select max(r2.price_per_night)
+    from Rooms r2
+    join Bookings b2 on b2.room_id = r2.room_id
+    where b2.booking_status = 'Completed'
+);
 
 -- Phần 4
 -- 1 Tạo index
@@ -161,7 +164,7 @@ on Bookings(booking_status, check_in_date);
 -- 2 Tạo view 
 create view  vw_guest_booking_stats as
 select 
-	g.guest_name, 
+	g.full_name, 
     count(b.booking_id),  
     sum(b.total_charge)
 from Guests g
